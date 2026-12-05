@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 (Unreleased)
+## 0.1.1 (December 5, 2026)
 
 - Documentation: a page per resource and data source on the Terraform Registry, with an example and the import
   command for each resource.
