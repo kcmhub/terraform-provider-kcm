@@ -86,7 +86,7 @@ resource "kcm_topic" "orders" {
 }
 ```
 
-More in [examples/provider/main.tf](examples/provider/main.tf) and [docs/index.md](docs/index.md).
+More in [examples/provider/main.tf](examples/provider/main.tf) and [docs/index.md](docs/index.md); one page per resource and data source is in [docs](docs).
 
 ## How it works
 

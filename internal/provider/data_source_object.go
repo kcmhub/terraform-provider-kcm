@@ -36,7 +36,7 @@ func (d *objectDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 		Attributes: map[string]schema.Attribute{
 			"kind":       schema.StringAttribute{Required: true, Description: "Kind, e.g. `Topic`, `KafkaCluster`, `RoleBinding`."},
 			"name":       schema.StringAttribute{Required: true, Description: "Name within the kind."},
-			"managed_by": schema.StringAttribute{Computed: true, Description: "Source that manages it (`iac:<source>`), empty when not managed."},
+			"managed_by": schema.StringAttribute{Computed: true, Description: "Source that manages the object (`iac:<source>`), empty when it is not managed as code."},
 			"spec_json":  schema.StringAttribute{Computed: true, Description: "Spec of the object, as JSON (secrets are references)."},
 		},
 	}

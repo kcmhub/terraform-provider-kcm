@@ -11,6 +11,8 @@ import (
 	"github.com/kcmhub/terraform-provider-kcm/internal/provider"
 )
 
+//go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v0.25.0 generate --provider-name kcm --rendered-provider-name KCM
+
 // version is set by the release build.
 var version = "dev"
 

@@ -85,9 +85,9 @@ resource "kcm_topic" "invoices" {
 }
 
 resource "kcm_topic_metadata" "orders" {
-  name    = "prod-payments-orders"
+  name        = "prod-payments-orders"
   cluster_uid = kcm_topic.orders.cluster_uid
-  topic   = kcm_topic.orders.topic_name
+  topic       = kcm_topic.orders.topic_name
   spec_json = jsonencode({
     description    = "Orders placed by the customers"
     tags           = ["orders", "pii"]

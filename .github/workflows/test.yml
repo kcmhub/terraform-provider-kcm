@@ -1,4 +1,4 @@
-# Build, vet and unit tests. The acceptance tests need a running KCM and are not run here (see the README).
+# Build, vet, unit tests and generated docs. The acceptance tests need a running KCM and are not run here (see the README).
 name: test
 
 on:
@@ -27,3 +27,21 @@ jobs:
 
       - name: Unit tests
         run: go test ./...
+
+      # tfplugindocs runs `terraform providers schema`: it needs a Terraform CLI on the PATH (no wrapper, its output is parsed).
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: 1.14.6
+          terraform_wrapper: false
+
+      - name: Examples are formatted
+        run: terraform fmt -check -recursive examples
+
+      - name: Generated docs are up to date
+        run: |
+          go generate ./...
+          git add --intent-to-add docs
+          git diff --exit-code -- docs
+
+      - name: Docs are valid for the Registry
+        run: go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v0.25.0 validate --provider-name kcm
