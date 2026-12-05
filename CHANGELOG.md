@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (Unreleased)
+
+- Documentation: a page per resource and data source on the Terraform Registry, with an example and the import
+  command for each resource.
+- Clearer descriptions of several attributes (no change of behaviour).
+
 ## 0.1.0 (November 22, 2026)
 
 - Resources for the access of KCM: `kcm_role_group`, `kcm_service_account`, `kcm_role_binding`.
