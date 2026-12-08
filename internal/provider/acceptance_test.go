@@ -172,6 +172,7 @@ resource "kcm_kafka_connect" "connect" {
   config_topic             = "tf-acc-connect-configs"
   status_topic             = "tf-acc-connect-status"
   offset_topic             = "tf-acc-connect-offsets"
+  skip_tls_verification    = true
   deletion_policy          = "Delete"
 }
 `, url, os.Getenv("KCM_ACC_CONNECT_PASSWORD_FILE"))
@@ -245,11 +246,20 @@ resource "kcm_topic_metadata" "orders" {
 					resource.TestCheckResourceAttr("kcm_topic.orders", "configs.retention.ms", "3600000"),
 					resource.TestCheckResourceAttr("kcm_topic_metadata.orders", "id", "TopicMetadata/tf-acc-orders"),
 					func(s *terraform.State) error {
+						if os.Getenv("KCM_ACC_SCHEMA_REGISTRY_URL") == "" {
+							return nil
+						}
+						return resource.TestCheckResourceAttr("kcm_schema_registry.registry", "skip_tls_verification", "false")(s)
+					},
+					func(s *terraform.State) error {
 						if os.Getenv("KCM_ACC_CONNECT_URL") == "" {
 							return nil
 						}
-						return resource.TestCheckResourceAttr("kcm_kafka_connect.connect", "basic_auth_password_file",
-							os.Getenv("KCM_ACC_CONNECT_PASSWORD_FILE"))(s)
+						return resource.ComposeAggregateTestCheckFunc(
+							resource.TestCheckResourceAttr("kcm_kafka_connect.connect", "basic_auth_password_file",
+								os.Getenv("KCM_ACC_CONNECT_PASSWORD_FILE")),
+							resource.TestCheckResourceAttr("kcm_kafka_connect.connect", "skip_tls_verification", "true"),
+						)(s)
 					},
 				),
 			},
