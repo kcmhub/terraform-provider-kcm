@@ -142,7 +142,9 @@ resource "kcm_schema_registry" "registry" {
   cluster          = local.cluster
   url              = %q
   default_registry = true
-  deletion_policy  = "Delete"
+  # KCM writes it only when true: false must read back without a difference
+  skip_tls_verification = false
+  deletion_policy       = "Delete"
 }
 `, url)
 	}

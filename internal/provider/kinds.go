@@ -14,6 +14,15 @@ func deletionPolicy() field {
 	return field{attr: "deletion_policy", path: p("deletionPolicy"), kind: stringField, description: deletionPolicyDoc}
 }
 
+// skipTLSVerification: KCM 1.11.0 and later. KCM writes it in the spec only when it is true.
+func skipTLSVerification(object string) field {
+	return field{attr: "skip_tls_verification", path: p("skipTlsVerification"), kind: boolField, absentIsFalse: true,
+		description: "Whether KCM accepts any certificate and host name on the HTTPS URLs of the " + object + " (KCM 1.11.0 or later). " +
+			"The traffic stays encrypted but the server is not authenticated: keep it for test environments, and for a private CA " +
+			"add the CA in KCM (Settings > System > Trust Certificates) instead. An existing " + object + " keeps its setting while " +
+			"this is not set."}
+}
+
 // The Kafka cluster of a child object is referenced by names (`cluster`) or by uid (`cluster_uid`): the uid does not
 // change when the cluster or its environment is renamed, and ties the order of the changes (the cluster first) to the
 // resource that gives it.
@@ -114,6 +123,7 @@ var kinds = []*kindResource{
 			{attr: "auth_password_file", path: p("auth", "passwordFrom"), kind: secretFileField, description: "File of the secrets directory holding the password."},
 			{attr: "default_registry", path: p("defaultRegistry"), kind: boolField, description: "Whether this is the default Schema Registry of the cluster."},
 			{attr: "activated", path: p("activated"), kind: boolField, description: "Whether KCM uses the registry."},
+			skipTLSVerification("registry"),
 			deletionPolicy(),
 		},
 	},
@@ -131,6 +141,7 @@ var kinds = []*kindResource{
 			{attr: "status_topic", path: p("statusTopic"), kind: stringField, description: "Name of the topic where Connect stores the connector status."},
 			{attr: "offset_topic", path: p("offsetTopic"), kind: stringField, description: "Name of the topic where Connect stores the source connector offsets."},
 			{attr: "activated", path: p("activated"), kind: boolField, description: "Whether KCM uses the Connect cluster."},
+			skipTLSVerification("Connect cluster"),
 			deletionPolicy(),
 		},
 	},

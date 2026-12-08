@@ -6,9 +6,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
@@ -179,5 +182,58 @@ func TestASecretFileWhoseContentChangedIsFound(t *testing.T) {
 	changed := changedSecretFiles(plan, "KafkaConnect", "c", []field{password, token})
 	if len(changed) != 1 || changed[0].attr != "basic_auth_password_file" {
 		t.Fatalf("changed: %v", changed)
+	}
+}
+
+// recorder keeps the values written by fromSpec.
+type recorder map[string]interface{}
+
+func (r recorder) SetAttribute(_ context.Context, p path.Path, val interface{}) diag.Diagnostics {
+	r[p.String()] = val
+	return nil
+}
+
+func TestSkipTLSVerificationIsSentAndReadBackAsFalseWhenKCMLeavesItOut(t *testing.T) {
+	for _, typeName := range []string{"schema_registry", "kafka_connect"} {
+		r := kindByType(t, typeName)
+		plan := planOf(t, r, map[string]tftypes.Value{
+			"name":                  tftypes.NewValue(tftypes.String, "sr"),
+			"cluster":               tftypes.NewValue(tftypes.String, "/groups/test/clusters/payments"),
+			"url":                   tftypes.NewValue(tftypes.String, "https://registry:8081"),
+			"skip_tls_verification": tftypes.NewValue(tftypes.Bool, true),
+		})
+		doc, diags := r.document(context.Background(), plan)
+		if diags.HasError() {
+			t.Fatal(diags)
+		}
+		if doc.Spec["skipTlsVerification"] != true {
+			t.Errorf("%s: spec %v", typeName, doc.Spec)
+		}
+
+		var skip field
+		for _, f := range r.fields {
+			if f.attr == "skip_tls_verification" {
+				skip = f
+			}
+		}
+		if !skip.absentIsFalse {
+			t.Fatalf("%s: skip_tls_verification must read an absent value as false", typeName)
+		}
+		read := recorder{}
+		fromSpec(context.Background(), []field{skip}, map[string]interface{}{"url": "https://registry:8081"}, read)
+		if read["skip_tls_verification"] != types.BoolValue(false) {
+			t.Errorf("%s: absent read as %v", typeName, read["skip_tls_verification"])
+		}
+		fromSpec(context.Background(), []field{skip}, map[string]interface{}{"skipTlsVerification": true}, read)
+		if read["skip_tls_verification"] != types.BoolValue(true) {
+			t.Errorf("%s: true read as %v", typeName, read["skip_tls_verification"])
+		}
+	}
+	// the other booleans keep null for an absent value
+	activated := field{attr: "activated", path: []string{"activated"}, kind: boolField}
+	read := recorder{}
+	fromSpec(context.Background(), []field{activated}, map[string]interface{}{}, read)
+	if read["activated"] != types.BoolNull() {
+		t.Errorf("absent activated read as %v", read["activated"])
 	}
 }

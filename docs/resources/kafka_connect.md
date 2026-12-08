@@ -42,6 +42,7 @@ resource "kcm_kafka_connect" "payments" {
 - `deletion_policy` (String) `Retain` (default): when the resource is destroyed, the object stays in KCM and is no longer managed. `Delete`: it is deleted, when the provider has `allow_destroy = true`.
 - `display_name` (String) Name in KCM (default: `name`).
 - `offset_topic` (String) Name of the topic where Connect stores the source connector offsets.
+- `skip_tls_verification` (Boolean) Whether KCM accepts any certificate and host name on the HTTPS URLs of the Connect cluster (KCM 1.11.0 or later). The traffic stays encrypted but the server is not authenticated: keep it for test environments, and for a private CA add the CA in KCM (Settings > System > Trust Certificates) instead. An existing Connect cluster keeps its setting while this is not set.
 - `status_topic` (String) Name of the topic where Connect stores the connector status.
 - `url` (String) URL of the Connect REST API.
 

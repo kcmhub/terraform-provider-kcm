@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `kcm_schema_registry` and `kcm_kafka_connect`: `skip_tls_verification`, to accept any certificate and host name on
+  the HTTPS URLs of the connection (test environments; for a private CA, add the CA in KCM under Settings > System >
+  Trust Certificates instead). Needs KCM 1.11.0 or later; an existing connection keeps its setting while it is not set.
+
 ## 0.1.1 (December 5, 2026)
 
 - Documentation: a page per resource and data source on the Terraform Registry, with an example and the import

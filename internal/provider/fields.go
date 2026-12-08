@@ -51,8 +51,11 @@ type field struct {
 	// uidRef: the reference is a uid. KCM does not write uids in the spec it gives back, so it is never read back.
 	uidRef bool
 	// refAlt: the attribute that references the same object the other way.
-	refAlt      string
-	description string
+	refAlt string
+	// absentIsFalse: a boolean that KCM writes in the spec only when it is true; absent from the spec reads as false,
+	// so a configuration that sets it to false shows no difference.
+	absentIsFalse bool
+	description   string
 }
 
 // getter reads an attribute of a plan, a state or a config.
@@ -253,6 +256,8 @@ func fromSpec(ctx context.Context, fields []field, spec map[string]interface{}, 
 		case boolField:
 			if b, isBool := value.(bool); ok && isBool {
 				diags.Append(to.SetAttribute(ctx, p, types.BoolValue(b))...)
+			} else if !ok && f.absentIsFalse {
+				diags.Append(to.SetAttribute(ctx, p, types.BoolValue(false))...)
 			} else {
 				diags.Append(to.SetAttribute(ctx, p, types.BoolNull())...)
 			}
