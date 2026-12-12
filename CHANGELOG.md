@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (December 13, 2026)
 
 - `kcm_schema_registry` and `kcm_kafka_connect`: `skip_tls_verification`, to accept any certificate and host name on
   the HTTPS URLs of the connection (test environments; for a private CA, add the CA in KCM under Settings > System >
