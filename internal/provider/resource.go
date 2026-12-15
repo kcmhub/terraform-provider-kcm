@@ -299,6 +299,7 @@ func (r *kindResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	// the references by uid stay as configured, a reference by names is read back only when the state has no uid
 	fields := readable(ctx, r.fields, req.State)
 	keepScopePaths(ctx, fields, req.State, current.Spec)
+	keepMaskedValues(ctx, fields, req.State, current.Spec)
 	resp.Diagnostics.Append(fromSpec(ctx, fields, current.Spec, &resp.State)...)
 	for _, f := range changedSecrets {
 		// null in the state: the next plan updates the object, which sends the new content

@@ -237,3 +237,39 @@ func TestSkipTLSVerificationIsSentAndReadBackAsFalseWhenKCMLeavesItOut(t *testin
 		t.Errorf("absent activated read as %v", read["activated"])
 	}
 }
+
+func TestMaskedOtherConfigsKeepTheDeclaredValue(t *testing.T) {
+	r := kindByType(t, "kafka_cluster")
+	declared := map[string]tftypes.Value{
+		"sasl.oauthbearer.token.endpoint.url": tftypes.NewValue(tftypes.String, "https://kcm:s3cret@idp.example.com/token"),
+		"sasl.jaas.url":                       tftypes.NewValue(tftypes.String, "jdbc:db://host/db?user=kcm&password=s3cret&ssl=true"),
+		"client.rack":                         tftypes.NewValue(tftypes.String, "rack-1"),
+		"changed":                             tftypes.NewValue(tftypes.String, "https://kcm:s3cret@idp.example.com/other"),
+	}
+	state := planOf(t, r, map[string]tftypes.Value{
+		"name":          tftypes.NewValue(tftypes.String, "payments"),
+		"other_configs": tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, declared),
+	})
+	spec := map[string]interface{}{"otherConfigs": map[string]interface{}{
+		"sasl.oauthbearer.token.endpoint.url": "https://kcm:****@idp.example.com/token",
+		"sasl.jaas.url":                       "jdbc:db://host/db?user=kcm&password=****&ssl=true",
+		"client.rack":                         "rack-1",
+		// changed in KCM: not the masked form of the declared value
+		"changed": "https://kcm:****@idp.example.com/different",
+	}}
+	keepMaskedValues(context.Background(), r.fields, state, spec)
+	got := spec["otherConfigs"].(map[string]interface{})
+	for _, key := range []string{"sasl.oauthbearer.token.endpoint.url", "sasl.jaas.url", "client.rack"} {
+		var want string
+		declared[key].As(&want)
+		if got[key] != want {
+			t.Errorf("%s: %v, want the declared value", key, got[key])
+		}
+	}
+	if got["changed"] != "https://kcm:****@idp.example.com/different" {
+		t.Errorf("a value changed in KCM must stay as read: %v", got["changed"])
+	}
+	if maskCredentials("jdbc:db://h/db;user=a;password=pw;x=1") != "jdbc:db://h/db;user=a;password=****;x=1" {
+		t.Errorf("semicolon form: %s", maskCredentials("jdbc:db://h/db;user=a;password=pw;x=1"))
+	}
+}
