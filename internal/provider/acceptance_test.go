@@ -337,8 +337,8 @@ resource "kcm_schema_registry" "second" {
 	})
 }
 
-// TestAccKafkaClusterMaskedOtherConfigs: KCM returns the credentials embedded in a value of other_configs masked
-// (KCM 2.0.0-beta.2 or later). The declared value stays in the state and the plan after the apply is empty, while a
+// TestAccKafkaClusterMaskedOtherConfigs: KCM returns the credentials embedded in a value of other_configs masked.
+// The declared value stays in the state and the plan after the apply is empty, while a
 // real change of the value is still a difference. It needs a Team or Enterprise license and the variables of
 // TestAccResources.
 func TestAccKafkaClusterMaskedOtherConfigs(t *testing.T) {

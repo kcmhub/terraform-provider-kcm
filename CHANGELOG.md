@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (December 15, 2026)
+
+- `kcm_kafka_cluster`: the declared `other_configs` values are kept when KCM returns them in another form, so the plan
+  after an apply stays empty.
+- `kcm_schema_registry`: documentation of `default_registry` with KCM 2.0.0, where a cluster has one default registry.
+  Set `true` on one registry of a cluster only.
+
 ## 0.2.0 (December 13, 2026)
 
 - `kcm_schema_registry` and `kcm_kafka_connect`: `skip_tls_verification`, to accept any certificate and host name on
