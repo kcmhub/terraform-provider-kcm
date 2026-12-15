@@ -282,3 +282,57 @@ resource "kcm_topic_metadata" "orders" {
 		},
 	})
 }
+
+// TestAccSchemaRegistryDefault checks the single default Schema Registry of a cluster (KCM 2.0.0 or later): a registry
+// declared without default_registry takes the default only when the cluster has none, default_registry = true moves it
+// and leaves no difference in the plan. It needs a Team or
+// Enterprise license, KCM_ACC_CLUSTER (a cluster without registry) and KCM_ACC_SCHEMA_REGISTRY_URL.
+func TestAccSchemaRegistryDefault(t *testing.T) {
+	preCheck(t, "KCM_ACC_CLUSTER", "KCM_ACC_SCHEMA_REGISTRY_URL")
+	config := func(secondDefault, firstDefault string) string {
+		return fmt.Sprintf(`
+provider "kcm" {
+  iac_source    = "terraform:acc-default-registry"
+  allow_destroy = true
+}
+
+resource "kcm_schema_registry" "first" {
+  name             = "tf-acc-sr-first"
+  cluster          = %[1]q
+  url              = %[2]q
+  %[4]s
+  deletion_policy  = "Delete"
+}
+
+resource "kcm_schema_registry" "second" {
+  name             = "tf-acc-sr-second"
+  cluster          = %[1]q
+  url              = %[2]q
+  %[3]s
+  deletion_policy  = "Delete"
+  depends_on       = [kcm_schema_registry.first]
+}
+`, os.Getenv("KCM_ACC_CLUSTER"), os.Getenv("KCM_ACC_SCHEMA_REGISTRY_URL"), secondDefault, firstDefault)
+	}
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6Providers,
+		Steps: []resource.TestStep{
+			{
+				// the first registry of the cluster takes the default, the next one does not
+				Config: config("", ""),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("kcm_schema_registry.first", "default_registry", "true"),
+					resource.TestCheckResourceAttr("kcm_schema_registry.second", "default_registry", "false"),
+				),
+			},
+			{
+				// asking for the default moves it, without a difference left in the plan
+				Config: config("default_registry = true", "default_registry = false"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("kcm_schema_registry.first", "default_registry", "false"),
+					resource.TestCheckResourceAttr("kcm_schema_registry.second", "default_registry", "true"),
+				),
+			},
+		},
+	})
+}

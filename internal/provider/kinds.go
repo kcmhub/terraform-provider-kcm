@@ -121,7 +121,7 @@ var kinds = []*kindResource{
 			{attr: "url", path: p("url"), kind: stringField, description: "URL of the registry."},
 			{attr: "auth_username", path: p("auth", "username"), kind: stringField, description: "User name (basic authentication)."},
 			{attr: "auth_password_file", path: p("auth", "passwordFrom"), kind: secretFileField, description: "File of the secrets directory holding the password."},
-			{attr: "default_registry", path: p("defaultRegistry"), kind: boolField, description: "Whether this is the default Schema Registry of the cluster."},
+			{attr: "default_registry", path: p("defaultRegistry"), kind: boolField, description: "Whether this is the default Schema Registry of the cluster. A cluster has one default registry (KCM 2.0.0 or later). Left out, a new registry becomes the default only when the cluster has none, and an existing one keeps its state; `true` makes this registry the default and removes it from the previous one (refused when another source manages that one); `false` never makes it the default. Set `true` on one registry of a cluster only: Terraform applies each resource on its own, so two registries that both say `true` take the default from each other at every apply."},
 			{attr: "activated", path: p("activated"), kind: boolField, description: "Whether KCM uses the registry."},
 			skipTLSVerification("registry"),
 			deletionPolicy(),
