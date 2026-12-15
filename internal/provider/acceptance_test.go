@@ -336,3 +336,67 @@ resource "kcm_schema_registry" "second" {
 		},
 	})
 }
+
+// TestAccKafkaClusterMaskedOtherConfigs: KCM returns the credentials embedded in a value of other_configs masked
+// (KCM 2.0.0-beta.2 or later). The declared value stays in the state and the plan after the apply is empty, while a
+// real change of the value is still a difference. It needs a Team or Enterprise license and the variables of
+// TestAccResources.
+func TestAccKafkaClusterMaskedOtherConfigs(t *testing.T) {
+	preCheck(t, "KCM_ACC_KAFKA_BOOTSTRAP", "KCM_ACC_KAFKA_USER", "KCM_ACC_KAFKA_PASSWORD_FILE")
+	const key = "sasl.oauthbearer.jwks.endpoint.url"
+	config := func(url string) string {
+		return fmt.Sprintf(`
+provider "kcm" {
+  iac_source    = "terraform:acc-masked"
+  allow_destroy = true
+}
+
+resource "kcm_group" "team" {
+  name            = "tf-acc-masked-group"
+  display_name    = "TF acc masked group"
+  color           = "#336699"
+  deletion_policy = "Delete"
+}
+
+resource "kcm_kafka_cluster" "kafka" {
+  name               = "tf-acc-masked-kafka"
+  group              = kcm_group.team.display_name
+  display_name       = "tf-acc-masked-kafka"
+  bootstrap_servers  = %q
+  security_protocol  = "SASL_PLAINTEXT"
+  sasl_mechanism     = "PLAIN"
+  sasl_username      = %q
+  sasl_password_file = %q
+  other_configs      = { %q = %q }
+  deletion_policy    = "Delete"
+}
+`, os.Getenv("KCM_ACC_KAFKA_BOOTSTRAP"), os.Getenv("KCM_ACC_KAFKA_USER"), os.Getenv("KCM_ACC_KAFKA_PASSWORD_FILE"), key, url)
+	}
+	declared := "https://svc:tf-acc-pw@jwks.example/keys"
+	changed := "https://svc:tf-acc-other@jwks.example/keys"
+	attr := "other_configs." + key
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6Providers,
+		Steps: []resource.TestStep{
+			{
+				Config: config(declared),
+				Check:  resource.TestCheckResourceAttr("kcm_kafka_cluster.kafka", attr, declared),
+			},
+			{
+				// read back from KCM: no permanent difference, the declared value stays
+				Config:   config(declared),
+				PlanOnly: true,
+			},
+			{
+				// a real change of the value is a difference
+				Config:             config(changed),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+			{
+				Config: config(changed),
+				Check:  resource.TestCheckResourceAttr("kcm_kafka_cluster.kafka", attr, changed),
+			},
+		},
+	})
+}

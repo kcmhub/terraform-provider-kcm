@@ -14,14 +14,15 @@ var (
 	// user:password@host in the user information of a URL
 	maskUserInfo = regexp.MustCompile(`(://[^/:@\s]*:)[^@/\s]*(@)`)
 	// password=value as a URL parameter (?password=..., &password=...) or a JDBC style property (;password=...)
-	maskPassword = regexp.MustCompile(`(?i)([?&;](?:password|passwd|pwd)=)[^&;\s]*`)
+	maskPassword = regexp.MustCompile(`(?i)((?:(?:^|[?&;,\s])\s*(?:password|passwd|pwd|client_secret|access_token|refresh_token|auth_token|api_key|apikey|api-key|accountkey|sharedaccesskey)` +
+		`|[?&;]\s*(?:token|secret|sig))\s*=\s*)("[^"]*"|'[^']*'|\{[^}]*}|[^&;\s]+)`)
 )
 
 // maskCredentials gives the form under which KCM returns a value that embeds credentials: the password of the user
 // information of a URL and the value of a password parameter are replaced by ****.
 func maskCredentials(value string) string {
-	value = maskUserInfo.ReplaceAllString(value, "${1}"+maskedSecret+"${2}")
-	return maskPassword.ReplaceAllString(value, "${1}"+maskedSecret)
+	// the parameters first: an @ in a password is not the end of the user information
+	return maskUserInfoOf(maskPassword.ReplaceAllString(value, "${1}"+maskedSecret))
 }
 
 // keepMaskedValues: a value of a map attribute (other_configs) that KCM returns with its credentials masked, as
@@ -53,4 +54,8 @@ func keepMaskedValues(ctx context.Context, fields []field, state getter, spec ma
 			}
 		}
 	}
+}
+
+func maskUserInfoOf(value string) string {
+	return maskUserInfo.ReplaceAllString(value, "${1}"+maskedSecret+"${2}")
 }
